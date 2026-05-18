@@ -85,6 +85,8 @@ class MuteInFeedsPlugin extends Plugin {
         mutedAt,
       })),
     });
+    // async - trigger feed filter refresh
+    this.app.refreshFeedFilters();
   }
 }
 

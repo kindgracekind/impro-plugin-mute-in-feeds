@@ -90,6 +90,9 @@ var App = class {
   on(event, listener) {
     addEventListener(event, listener);
   }
+  refreshFeedFilters(feedURI = null) {
+    return hostCall("refreshFeedFilters", feedURI);
+  }
 };
 var Notice = class {
   constructor(message, timeout = 0) {
@@ -534,6 +537,7 @@ var MuteInFeedsPlugin = class extends Plugin {
         mutedAt
       }))
     });
+    this.app.refreshFeedFilters();
   }
 };
 MuteInFeedsPlugin.register();
