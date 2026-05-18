@@ -68,9 +68,10 @@ class MuteInFeedsPlugin extends Plugin {
     this.addFeedFilter((feedUri, feedItems) => {
       const decisions = {};
       for (const feedItem of feedItems) {
-        const did = feedItem?.post?.author?.did;
-        if (did && this.mutedAccounts.has(did)) {
-          decisions[feedItem.post.uri] = false;
+        const post = feedItem?.post;
+        if (!post) continue;
+        if (doFilterPost(post, this.mutedAccounts)) {
+          decisions[post.uri] = false;
         }
       }
       return decisions;
@@ -91,6 +92,40 @@ class MuteInFeedsPlugin extends Plugin {
 }
 
 MuteInFeedsPlugin.register();
+
+// Feed filter helpers
+
+function getQuotedPost(post) {
+  const embed = post?.embeds ? post.embeds[0] : post?.embed;
+  if (!embed) return null;
+  if (embed.$type === "app.bsky.embed.record#view") {
+    return embed.record;
+  }
+  if (embed.$type === "app.bsky.embed.recordWithMedia#view") {
+    return embed.record?.record;
+  }
+  return null;
+}
+
+function doFilterPost(post, mutedAccounts) {
+  const did = post.author?.did;
+  if (did && mutedAccounts.has(did)) return true;
+  return hasMutedQuote(post, mutedAccounts);
+}
+
+function hasMutedQuote(post, mutedAccounts) {
+  let quoted = getQuotedPost(post);
+  while (quoted) {
+    const did = quoted.author?.did;
+    if (did && mutedAccounts.has(did)) {
+      return true;
+    }
+    quoted = getQuotedPost(quoted);
+  }
+  return false;
+}
+
+// Settings
 
 class MuteInFeedsSettingTab extends PluginSettingTab {
   constructor() {
