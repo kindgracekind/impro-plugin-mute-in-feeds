@@ -17,7 +17,6 @@ function hostCall(method, ...args) {
     self.postMessage({ type: "hostCall", method, hostCallId, args });
   });
 }
-var settingsChangeListeners = /* @__PURE__ */ new Set();
 var eventListeners = /* @__PURE__ */ new Map();
 function addEventListener(event, listener) {
   let listeners = eventListeners.get(event);
@@ -159,9 +158,6 @@ var Plugin = class {
       displayHandlerId
     });
     this._settingTab = tab;
-  }
-  onSettingsChange(callback) {
-    settingsChangeListeners.add(callback);
   }
   addFeedFilter(callback = () => {
   }) {
@@ -376,7 +372,7 @@ var VirtualEl = class _VirtualEl {
     return this;
   }
   setAttr(name, value) {
-    this.attrs[name] = value;
+    this.attrs[name] = value === void 0 ? "" : value;
     return this;
   }
   createEl(tag, options = {}, callback) {
@@ -406,7 +402,7 @@ var VirtualEl = class _VirtualEl {
     };
   }
 };
-self.addEventListener("message", async (event) => {
+self.onmessage = async (event) => {
   const message = event.data;
   if (!message || typeof message !== "object") return;
   if (message.type === "call") {
@@ -449,20 +445,10 @@ self.addEventListener("message", async (event) => {
         }
         return;
       }
-      case "settingsChanged": {
-        for (const listener of settingsChangeListeners) {
-          try {
-            listener(message.data.data);
-          } catch (error) {
-            console.error("settingsChanged listener threw:", error);
-          }
-        }
-        return;
-      }
     }
     return;
   }
-});
+};
 
 // src/main.js
 var MuteInFeedsPlugin = class extends Plugin {
