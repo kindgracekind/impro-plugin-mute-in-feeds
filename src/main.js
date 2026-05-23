@@ -1,4 +1,8 @@
-import { Notice, Plugin, PluginSettingTab, Setting } from "./pluginWorker.js";
+import {
+  Notice,
+  Plugin,
+  PluginSettingTab,
+} from "@impro.social/impro-plugin";
 
 class MuteInFeedsPlugin extends Plugin {
   async onload() {
@@ -135,7 +139,11 @@ class MuteInFeedsSettingTab extends PluginSettingTab {
 
   display() {
     this.containerEl.empty();
-    this.containerEl.createEl("h3", { text: "Muted accounts" });
+    this.containerEl.addClass("mute-in-feeds-settings");
+    this.containerEl.createEl("h3", {
+      text: "Muted accounts",
+      cls: "muted-accounts-header",
+    });
 
     if (this.plugin.mutedAccounts.size === 0) {
       this.containerEl.createEl("p", {
@@ -144,35 +152,8 @@ class MuteInFeedsSettingTab extends PluginSettingTab {
       return;
     }
 
-    const dateFormat = new Intl.DateTimeFormat(undefined, {
-      dateStyle: "short",
+    this.containerEl.createEl("profiles-list", {
+      attr: { dids: [...this.plugin.mutedAccounts.keys()].join(",") },
     });
-    for (const [did, { handle, mutedAt }] of this.plugin.mutedAccounts) {
-      const setting = new Setting(this.containerEl).setName(
-        handle ? `@${handle}` : did,
-      );
-      if (mutedAt) {
-        const parsed = new Date(mutedAt);
-        if (!Number.isNaN(parsed.getTime())) {
-          setting.setDesc(`Muted ${dateFormat.format(parsed)}`);
-        }
-      }
-      setting.addButton((button) =>
-        button.setButtonText("Unmute").onClick(async () => {
-          this.plugin.mutedAccounts.delete(did);
-          try {
-            await this.plugin._persist();
-            new Notice("Account unmuted in feeds", 3000);
-          } catch (error) {
-            console.error(error);
-            new Notice(
-              "Failed to unmute account in feeds",
-              3000,
-            ).noticeEl.addClass("error");
-          }
-          this.refresh();
-        }),
-      );
-    }
   }
 }
