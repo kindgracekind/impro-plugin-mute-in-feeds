@@ -205,6 +205,29 @@ var PluginSettingTab = class {
     return hostCall("refreshSettingTab");
   }
 };
+var IconComponent = class {
+  constructor(containerEl) {
+    this.el = containerEl.createEl("plugin-icon");
+  }
+  setIcon(name) {
+    this.el.setAttr("icon", name);
+    return this;
+  }
+};
+var ProfilesListComponent = class {
+  constructor(containerEl) {
+    this.el = containerEl.createEl("plugin-profiles-list");
+  }
+  setDids(dids) {
+    const value = Array.isArray(dids) ? dids.join(",") : String(dids ?? "");
+    this.el.setAttr("dids", value);
+    return this;
+  }
+  setEmptyMessage(message) {
+    this.el.setAttr("empty-message", message);
+    return this;
+  }
+};
 var VirtualEl = class _VirtualEl {
   constructor(tag) {
     this.tag = tag;
@@ -265,6 +288,16 @@ var VirtualEl = class _VirtualEl {
   }
   createSpan(options = {}, callback) {
     return this.createEl("span", options, callback);
+  }
+  createProfilesList(callback) {
+    const component = new ProfilesListComponent(this);
+    if (typeof callback === "function") callback(component);
+    return component;
+  }
+  createIcon(callback) {
+    const component = new IconComponent(this);
+    if (typeof callback === "function") callback(component);
+    return component;
   }
   _serialize() {
     return {
@@ -441,14 +474,8 @@ var MuteInFeedsSettingTab = class extends PluginSettingTab {
       text: "Muted accounts",
       cls: "muted-accounts-header"
     });
-    if (this.plugin.mutedAccounts.size === 0) {
-      this.containerEl.createEl("p", {
-        text: "You haven't muted any accounts yet."
-      });
-      return;
-    }
-    this.containerEl.createEl("profiles-list", {
-      attr: { dids: [...this.plugin.mutedAccounts.keys()].join(",") }
-    });
+    this.containerEl.createProfilesList(
+      (list) => list.setDids([...this.plugin.mutedAccounts.keys()]).setEmptyMessage("You haven't muted any accounts yet.")
+    );
   }
 };

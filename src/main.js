@@ -1,8 +1,4 @@
-import {
-  Notice,
-  Plugin,
-  PluginSettingTab,
-} from "@impro.social/impro-plugin";
+import { Notice, Plugin, PluginSettingTab } from "@impro.social/impro-plugin";
 
 class MuteInFeedsPlugin extends Plugin {
   async onload() {
@@ -144,16 +140,10 @@ class MuteInFeedsSettingTab extends PluginSettingTab {
       text: "Muted accounts",
       cls: "muted-accounts-header",
     });
-
-    if (this.plugin.mutedAccounts.size === 0) {
-      this.containerEl.createEl("p", {
-        text: "You haven't muted any accounts yet.",
-      });
-      return;
-    }
-
-    this.containerEl.createEl("profiles-list", {
-      attr: { dids: [...this.plugin.mutedAccounts.keys()].join(",") },
-    });
+    this.containerEl.createProfilesList((list) =>
+      list
+        .setDids([...this.plugin.mutedAccounts.keys()])
+        .setEmptyMessage("You haven't muted any accounts yet."),
+    );
   }
 }
