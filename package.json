@@ -1,6 +1,6 @@
 {
-  "name": "mute-in-feeds",
-  "version": "0.1.11",
+  "name": "impro-plugin-mute-in-feeds",
+  "version": "0.1.12",
   "type": "module",
   "scripts": {
     "start": "npm run watch",
