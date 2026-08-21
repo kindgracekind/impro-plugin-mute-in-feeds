@@ -372,7 +372,7 @@ var MuteInFeedsPlugin = class extends Plugin {
       menu.addItem(
         (item) => item.setTitle(
           isMuted ? "Unmute account in feeds" : "Mute account in feeds"
-        ).setIcon("lightning-bolt").onClick(async () => {
+        ).setIcon(isMuted ? "speaker-volume-line" : "speaker-slash-line").onClick(async () => {
           const wasMuted = this.mutedAccounts.has(did);
           if (wasMuted) {
             this.mutedAccounts.delete(did);

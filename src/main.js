@@ -17,7 +17,7 @@ class MuteInFeedsPlugin extends Plugin {
           .setTitle(
             isMuted ? "Unmute account in feeds" : "Mute account in feeds",
           )
-          .setIcon("lightning-bolt")
+          .setIcon(isMuted ? "speaker-volume-line" : "speaker-slash-line")
           .onClick(async () => {
             const wasMuted = this.mutedAccounts.has(did);
             if (wasMuted) {
