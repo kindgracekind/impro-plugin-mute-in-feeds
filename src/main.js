@@ -10,6 +10,19 @@ class MuteInFeedsPlugin extends Plugin {
       ]),
     );
 
+    this.pendingWrite = Promise.resolve();
+    this.registerService("mute", ({ did, handle }) => {
+      if (
+        typeof did !== "string" ||
+        !/^did:(plc|web):[^\s/]+$/.test(did) ||
+        did === this.app.currentUser?.did ||
+        (handle != null && typeof handle !== "string")
+      ) {
+        throw new Error("Invalid account");
+      }
+      return this._setMuted(did, handle, true);
+    });
+
     const addToggleItem = (menu, did, handle) => {
       const isMuted = this.mutedAccounts.has(did);
       menu.addItem((item) =>
@@ -20,16 +33,8 @@ class MuteInFeedsPlugin extends Plugin {
           .setIcon(isMuted ? "speaker-volume-line" : "speaker-slash-line")
           .onClick(async () => {
             const wasMuted = this.mutedAccounts.has(did);
-            if (wasMuted) {
-              this.mutedAccounts.delete(did);
-            } else {
-              this.mutedAccounts.set(did, {
-                handle: handle ?? null,
-                mutedAt: new Date().toISOString(),
-              });
-            }
             try {
-              await this._persist();
+              await this._setMuted(did, handle, !wasMuted);
               new Notice(
                 wasMuted
                   ? "Account unmuted in feeds"
@@ -78,16 +83,28 @@ class MuteInFeedsPlugin extends Plugin {
     });
   }
 
-  async _persist() {
-    await this.saveData({
-      accounts: [...this.mutedAccounts].map(([did, { handle, mutedAt }]) => ({
-        did,
-        handle,
-        mutedAt,
-      })),
+  // Serialize menu and service writes. Publish only committed state so a
+  // failed save cannot hide posts or make a retry look successful.
+  _setMuted(did, handle, muted) {
+    const write = this.pendingWrite.then(async () => {
+      if (this.mutedAccounts.has(did) === muted) return;
+      const next = new Map(this.mutedAccounts);
+      if (muted) {
+        next.set(did, {
+          handle: handle ?? null,
+          mutedAt: new Date().toISOString(),
+        });
+      } else {
+        next.delete(did);
+      }
+      await this.saveData({
+        accounts: [...next].map(([did, account]) => ({ did, ...account })),
+      });
+      this.mutedAccounts = next;
+      this.app.refreshFeedFilters().catch(console.error);
     });
-    // async - trigger feed filter refresh
-    this.app.refreshFeedFilters();
+    this.pendingWrite = write.catch(() => {});
+    return write;
   }
 }
 

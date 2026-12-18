@@ -9,6 +9,13 @@ var MuteInFeedsPlugin = class extends import_impro_plugin.Plugin {
         { handle, mutedAt: mutedAt ?? null }
       ])
     );
+    this.pendingWrite = Promise.resolve();
+    this.registerService("mute", ({ did, handle }) => {
+      if (typeof did !== "string" || !/^did:(plc|web):[^\s/]+$/.test(did) || did === this.app.currentUser?.did || handle != null && typeof handle !== "string") {
+        throw new Error("Invalid account");
+      }
+      return this._setMuted(did, handle, true);
+    });
     const addToggleItem = (menu, did, handle) => {
       const isMuted = this.mutedAccounts.has(did);
       menu.addItem(
@@ -16,16 +23,8 @@ var MuteInFeedsPlugin = class extends import_impro_plugin.Plugin {
           isMuted ? "Unmute account in feeds" : "Mute account in feeds"
         ).setIcon(isMuted ? "speaker-volume-line" : "speaker-slash-line").onClick(async () => {
           const wasMuted = this.mutedAccounts.has(did);
-          if (wasMuted) {
-            this.mutedAccounts.delete(did);
-          } else {
-            this.mutedAccounts.set(did, {
-              handle: handle ?? null,
-              mutedAt: (/* @__PURE__ */ new Date()).toISOString()
-            });
-          }
           try {
-            await this._persist();
+            await this._setMuted(did, handle, !wasMuted);
             new import_impro_plugin.Notice(
               wasMuted ? "Account unmuted in feeds" : "Account muted in feeds",
               3e3
@@ -65,15 +64,29 @@ var MuteInFeedsPlugin = class extends import_impro_plugin.Plugin {
       return decisions;
     });
   }
-  async _persist() {
-    await this.saveData({
-      accounts: [...this.mutedAccounts].map(([did, { handle, mutedAt }]) => ({
-        did,
-        handle,
-        mutedAt
-      }))
+  // Serialize menu and service writes. Publish only committed state so a
+  // failed save cannot hide posts or make a retry look successful.
+  _setMuted(did, handle, muted) {
+    const write = this.pendingWrite.then(async () => {
+      if (this.mutedAccounts.has(did) === muted) return;
+      const next = new Map(this.mutedAccounts);
+      if (muted) {
+        next.set(did, {
+          handle: handle ?? null,
+          mutedAt: (/* @__PURE__ */ new Date()).toISOString()
+        });
+      } else {
+        next.delete(did);
+      }
+      await this.saveData({
+        accounts: [...next].map(([did2, account]) => ({ did: did2, ...account }))
+      });
+      this.mutedAccounts = next;
+      this.app.refreshFeedFilters().catch(console.error);
     });
-    this.app.refreshFeedFilters();
+    this.pendingWrite = write.catch(() => {
+    });
+    return write;
   }
 };
 MuteInFeedsPlugin.register();
